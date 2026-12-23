@@ -1,0 +1,13 @@
+{
+  "extraKnownMarketplaces": {
+    "primeavenue": {
+      "source": {
+        "source": "github",
+        "repo": "Prime-Avenue/primeavenue-claude-plugins"
+      }
+    }
+  },
+  "enabledPlugins": {
+    "sdd@primeavenue": true
+  }
+}
