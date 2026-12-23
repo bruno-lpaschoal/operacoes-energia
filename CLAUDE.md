@@ -4,7 +4,7 @@ Serviço de registro de operações de compra e venda de energia, com Outbox, Ka
 
 ## Configuração SDD
 
-- **Chave do projeto no Jira:** OPE
+- **Chave do projeto no Jira:** CP
 - **Pasta de especificações:** `specs/`
 - **Pasta de capacidades:** `docs/capabilities/`
 - **Comando de build:** `./mvnw clean verify`
@@ -19,9 +19,14 @@ Serviço de registro de operações de compra e venda de energia, com Outbox, Ka
 
 - Java 25, Spring Boot 4, Maven. Nada de .NET, EF Core ou `dotnet`.
 - Pacotes por camada dentro de `br.com.brunolpaschoal.operacoes`; regras de dependência verificadas com ArchUnit.
+- Entidades de domínio são também as entidades JPA: `domain` usa somente o JDK e `jakarta.persistence`, nunca Spring; não criar classes `*JpaEntity` separadas.
 - Persistência com Spring Data JPA; esquema somente por migrations do Flyway.
+- Erros de negócio são exceções de domínio; o Result Pattern do /sdd:standards não se aplica.
 - Erros tratados centralmente com `@RestControllerAdvice` e respostas no formato Problem Details (RFC 9457).
 - Eventos publicados somente pela tabela de outbox, nunca direto do serviço.
 - Consumidor Kafka idempotente, com retry e DLQ.
+- Testes automatizados são obrigatórios em toda tarefa (unitários e de integração); a regra "sem testes" do /sdd:standards não se aplica.
 - Testes de integração com Testcontainers (Postgres e Kafka); Docker precisa estar rodando.
+- O Claude nunca executa `./mvnw spring-boot:run`, pois isso aplica migrations; o Flyway em Testcontainers é permitido.
+- Código em inglês (classes, métodos, tabelas, colunas, endpoints); somente o nome do projeto e o pacote raiz ficam em português.
 - Configuração em `application.yml`; nenhum segredo versionado.

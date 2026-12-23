@@ -1,4 +1,4 @@
-package br.com.brunolpaschoal.operacoes_energia;
+package br.com.brunolpaschoal.operacoes;
 
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;

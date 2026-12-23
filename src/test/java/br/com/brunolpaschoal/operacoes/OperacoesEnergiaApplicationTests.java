@@ -1,4 +1,4 @@
-package br.com.brunolpaschoal.operacoes_energia;
+package br.com.brunolpaschoal.operacoes;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.SpringBootTest;
