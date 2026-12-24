@@ -18,7 +18,7 @@ A coluna **Jira** é preenchida depois da importação do `jira.csv`. Os nomes d
 | 2.1 | Subtarefa | Pacotes dos contextos e regras aplicadas ao código | 2.1-context-packages-and-rules.md | CP-41 | — | 1h | pendente |
 | 2.2 | Subtarefa | Comprovação de que as regras detectam violações | 2.2-architecture-rules-proof.md | CP-42 | 2.1 | 1h | pendente |
 | 3 | História | Build automático no GitHub e guia de uso | 3-ci-and-readme.md | CP-38 | 1, 2 (somente a 3.2) | 2h | pendente |
-| 3.1 | Subtarefa | Workflow de build no GitHub Actions | 3.1-github-actions-build.md | CP-43 | — | 1h | pendente |
+| 3.1 | Subtarefa | Workflow de build no GitHub Actions | 3.1-github-actions-build.md | CP-43 | — | 1h | implementada |
 | 3.2 | Subtarefa | README do projeto | 3.2-readme.md | CP-44 | 1.2, 2.1 | 1h | pendente |
 
 **Total do épico:** 6h
