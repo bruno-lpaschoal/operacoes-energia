@@ -24,3 +24,13 @@ A coluna **Jira** é preenchida depois da importação do `jira.csv`. Os nomes d
 **Total do épico:** 6h
 
 **Ordem de execução:** 3.1 → 1.1 → 1.2 → 2.1 → 2.2 → 3.2. A 3.1 vem primeiro para que o GitHub já verifique as demais tarefas.
+
+## Fechamento
+
+Respostas do desenvolvedor em 2026-12-24:
+- Código integrado na `main`; subida local, saúde e informações validadas em runtime.
+- Workflow Build aprovado na `main` (CA1 da 3.1).
+- Resultado em pull request não validado, pois ainda não houve pull request (CA2 da 3.1; CEN-06.2 e CEN-06.3).
+- A `main` tem proteção, com exceção para o usuário do desenvolvedor. Diverge do CA3 da 3.1 e da rastreabilidade da RN-20 no `plan.md`, que previam nenhuma proteção. Regra vigente: PLT-RN-20 em `docs/capabilities/platform.md`.
+
+Épico encerrado em 2026-12-24 por /sdd:close.

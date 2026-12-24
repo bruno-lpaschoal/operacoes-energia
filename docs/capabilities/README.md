@@ -4,3 +4,4 @@ Documentação viva de negócio: um arquivo por capacidade, com as regras **vige
 
 | Capacidade | Arquivo | Prefixo |
 |------------|---------|---------|
+| Plataforma | [platform.md](platform.md) | `PLT` |

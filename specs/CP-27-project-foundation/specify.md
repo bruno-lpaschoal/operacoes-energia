@@ -1,7 +1,7 @@
 ---
 epic: CP-27
 title: Fundação do projeto
-status: ready
+status: closed
 updated: 2026-12-24
 ---
 
