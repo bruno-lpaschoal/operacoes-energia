@@ -11,9 +11,9 @@ A coluna **Jira** é preenchida depois da importação do `jira.csv`. Os nomes d
 
 | Nº | Tipo | Resumo | Arquivo | Jira | Depende de | Estimativa | Status |
 |----|------|--------|---------|------|------------|------------|--------|
-| 1 | História | Aplicação sobe com banco e informa a sua saúde | 1-local-startup-and-health.md | CP-36 | — | 2h | pendente |
+| 1 | História | Aplicação sobe com banco e informa a sua saúde | 1-local-startup-and-health.md | CP-36 | — | 2h | implementada |
 | 1.1 | Subtarefa | Migration inicial, padrões do JPA e versões fixas das imagens | 1.1-baseline-migration.md | CP-39 | — | 1h | implementada |
-| 1.2 | Subtarefa | Consulta de saúde e de informações | 1.2-health-and-info.md | CP-40 | 1.1 | 1h | pendente |
+| 1.2 | Subtarefa | Consulta de saúde e de informações | 1.2-health-and-info.md | CP-40 | 1.1 | 1h | implementada |
 | 2 | História | Build recusa violações de arquitetura | 2-architecture-rules.md | CP-37 | — | 2h | pendente |
 | 2.1 | Subtarefa | Pacotes dos contextos e regras aplicadas ao código | 2.1-context-packages-and-rules.md | CP-41 | — | 1h | pendente |
 | 2.2 | Subtarefa | Comprovação de que as regras detectam violações | 2.2-architecture-rules-proof.md | CP-42 | 2.1 | 1h | pendente |
