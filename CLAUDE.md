@@ -18,7 +18,7 @@ Serviço de registro de operações de compra e venda de energia, com Outbox, Ka
 ## Padrões técnicos (prevalecem sobre o /sdd:standards)
 
 - Java 25, Spring Boot 4, Maven. Nada de .NET, EF Core ou `dotnet`.
-- Pacotes por camada dentro de `br.com.brunolpaschoal.operacoes`; regras de dependência verificadas com ArchUnit.
+- Pacotes por contexto (`trading` e `settlement`) dentro de `br.com.brunolpaschoal.operacoes` e, em cada contexto, por camada; `settlement` não tem `api`; regras de dependência verificadas com ArchUnit.
 - Entidades de domínio são também as entidades JPA: `domain` usa somente o JDK e `jakarta.persistence`, nunca Spring; não criar classes `*JpaEntity` separadas.
 - Persistência com Spring Data JPA; esquema somente por migrations do Flyway.
 - Erros de negócio são exceções de domínio; o Result Pattern do /sdd:standards não se aplica.

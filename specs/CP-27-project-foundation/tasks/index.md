@@ -15,7 +15,7 @@ A coluna **Jira** é preenchida depois da importação do `jira.csv`. Os nomes d
 | 1.1 | Subtarefa | Migration inicial, padrões do JPA e versões fixas das imagens | 1.1-baseline-migration.md | CP-39 | — | 1h | implementada |
 | 1.2 | Subtarefa | Consulta de saúde e de informações | 1.2-health-and-info.md | CP-40 | 1.1 | 1h | implementada |
 | 2 | História | Build recusa violações de arquitetura | 2-architecture-rules.md | CP-37 | — | 2h | pendente |
-| 2.1 | Subtarefa | Pacotes dos contextos e regras aplicadas ao código | 2.1-context-packages-and-rules.md | CP-41 | — | 1h | pendente |
+| 2.1 | Subtarefa | Pacotes dos contextos e regras aplicadas ao código | 2.1-context-packages-and-rules.md | CP-41 | — | 1h | implementada |
 | 2.2 | Subtarefa | Comprovação de que as regras detectam violações | 2.2-architecture-rules-proof.md | CP-42 | 2.1 | 1h | pendente |
 | 3 | História | Build automático no GitHub e guia de uso | 3-ci-and-readme.md | CP-38 | 1, 2 (somente a 3.2) | 2h | pendente |
 | 3.1 | Subtarefa | Workflow de build no GitHub Actions | 3.1-github-actions-build.md | CP-43 | — | 1h | implementada |

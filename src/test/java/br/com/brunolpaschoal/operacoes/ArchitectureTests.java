@@ -5,12 +5,13 @@ import com.tngtech.archunit.core.importer.ClassFileImporter;
 import com.tngtech.archunit.core.importer.ImportOption;
 import org.junit.jupiter.api.Test;
 
-import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;
-import static com.tngtech.archunit.library.Architectures.layeredArchitecture;
-
 class ArchitectureTests {
 
 	private static final String ROOT = "br.com.brunolpaschoal.operacoes";
+
+	private static final String TRADING = ROOT + ".trading";
+
+	private static final String SETTLEMENT = ROOT + ".settlement";
 
 	private static final JavaClasses CLASSES = new ClassFileImporter()
 		.withImportOption(new ImportOption.DoNotIncludeTests())
@@ -18,26 +19,20 @@ class ArchitectureTests {
 
 	@Test
 	void layersRespectDependencyDirection() {
-		// Optional layers: the packages do not exist until the first epic creates them.
-		layeredArchitecture().consideringOnlyDependenciesInLayers()
-			.withOptionalLayers(true)
-			.layer("Domain").definedBy(ROOT + ".domain..")
-			.layer("Application").definedBy(ROOT + ".application..")
-			.layer("Infrastructure").definedBy(ROOT + ".infrastructure..")
-			.layer("Api").definedBy(ROOT + ".api..")
-			.whereLayer("Api").mayNotBeAccessedByAnyLayer()
-			.whereLayer("Infrastructure").mayNotBeAccessedByAnyLayer()
-			.whereLayer("Application").mayOnlyBeAccessedByLayers("Infrastructure", "Api")
-			.check(CLASSES);
+		ArchitectureRules.layersRespectDependencyDirection(TRADING).check(CLASSES);
+		ArchitectureRules.layersRespectDependencyDirection(SETTLEMENT).check(CLASSES);
 	}
 
 	@Test
 	void domainDependsOnlyOnJdkAndJpa() {
-		classes().that().resideInAPackage(ROOT + ".domain..")
-			.should().onlyDependOnClassesThat()
-			.resideInAnyPackage(ROOT + ".domain..", "java..", "jakarta.persistence..")
-			.allowEmptyShould(true)
-			.check(CLASSES);
+		ArchitectureRules.domainDependsOnlyOnJdkAndJpa(TRADING).check(CLASSES);
+		ArchitectureRules.domainDependsOnlyOnJdkAndJpa(SETTLEMENT).check(CLASSES);
+	}
+
+	@Test
+	void contextsDoNotDependOnEachOther() {
+		ArchitectureRules.contextDoesNotDependOn(TRADING, SETTLEMENT).check(CLASSES);
+		ArchitectureRules.contextDoesNotDependOn(SETTLEMENT, TRADING).check(CLASSES);
 	}
 
 }
