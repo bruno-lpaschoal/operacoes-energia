@@ -1,0 +1,721 @@
+﻿"Issue Id","Parent Id","Issue Type","Summary","Description","Original Estimate","Labels","Labels","Labels","Labels"
+"1","CP-27","História","Aplicação sobe com banco e informa a sua saúde","FLUXO GERAL DO ÉPICO (contexto comum a todos os tickets do épico)
+O operacoes-energia é um serviço de integração, em projeto de estudo e portfólio, que registrará operações bilaterais de compra e venda de energia elétrica e avisará um contexto de liquidação para calcular o valor financeiro. O épico CP-27 entrega a fundação do projeto, sem funcionalidade de negócio.
+Fluxo completo: o desenvolvedor, com o Docker em execução, roda a aplicação; o Docker Compose Support inicia PostgreSQL e Kafka; o Flyway aplica a migration inicial; o Hibernate valida o esquema; a aplicação atende em http://localhost:8080 e informa saúde e versão pelo Actuator. O build verifica as regras de arquitetura e os testes de integração, e o GitHub Actions executa o mesmo build em push na main e em pull requests.
+Arquitetura e regras invioláveis do repositório:
+- Java 25, Spring Boot 4.2.1 e Maven, em um único projeto. Pacote raiz: br.com.brunolpaschoal.operacoes.
+- Dois contextos em pacotes separados: trading (registro das operações) e settlement (liquidação, que apenas consumirá eventos). Um não depende do outro.
+- Camadas: domain, application, infrastructure e api, nesta ordem. O settlement não tem api.
+- O domain usa somente o JDK e jakarta.persistence, nunca Spring.
+- Esquema de banco somente por migrations do Flyway, escritas à mão. Nunca executar ./mvnw spring-boot:run, pois isso aplica migrations no banco local; o Flyway em Testcontainers é permitido.
+- Testes automatizados são obrigatórios. Testes de integração usam Testcontainers, com o Docker em execução.
+- Código, nomes e comentários em inglês. Indentação com tab em Java. Classes de teste sem public e com o sufixo Tests.
+- Configuração em application.yml. Nenhum segredo versionado e nenhuma dependência nova no pom.xml.
+- Commits, branches e push são feitos somente pelo desenvolvedor.
+Escopo geral desta fase: ambiente local, saúde e informações, estrutura de pacotes, regras de arquitetura, CI e README. Ficam fora: endpoints e regras de negócio, produção e consumo de mensagens Kafka, bloqueio de merge na main, autenticação e autorização.
+
+CONTEXTO DESTA FUNCIONALIDADE
+O projeto gerado pelo Spring Initializr já compila e já tem um teste que sobe a aplicação com PostgreSQL e Kafka em Testcontainers. Faltam a migration inicial e a configuração do Actuator. As imagens dos contêineres usam latest, o que pode quebrar o build sem mudança no código. Esta história deixa a aplicação pronta para subir com o banco versionado e para informar a própria saúde.
+A história se divide em duas subtarefas: 1.1 (migration inicial, padrões do JPA e versões fixas das imagens) e 1.2 (consulta de saúde e de informações).
+Fora do escopo da funcionalidade inteira: tabelas de negócio, endpoints próprios, uso de mensagens Kafka e autenticação.
+
+OBJETIVO
+Como desenvolvedor, quero subir o projeto localmente com um único comando e verificar a sua saúde, para começar a implementar funcionalidades sem preparar o ambiente à mão.
+
+CRITÉRIOS DE ACEITE
+CA1 - Dado que o Docker está em execução, quando o desenvolvedor roda ./mvnw spring-boot:run, então o PostgreSQL é iniciado, a migration inicial é aplicada e a aplicação sobe. (CEN-01.1)
+CA2 - Dado que o banco não está acessível, quando a aplicação é iniciada, então ela encerra a subida e registra o erro no log. (CEN-01.2)
+CA3 - Dado que a aplicação e o banco estão disponíveis, quando alguém consulta GET /actuator/health sem se autenticar, então recebe HTTP 200, status UP e o componente db em UP, sem detalhes. (CEN-02.1)
+CA4 - Dado que a aplicação está em execução, quando o banco cai e depois volta, então a saúde responde HTTP 503 com DOWN e, em seguida, HTTP 200 com UP, sem reiniciar a aplicação. (CEN-02.2, CEN-02.3)
+CA5 - Dado que a aplicação está em execução, quando alguém consulta GET /actuator/info, então recebe o nome operacoes-energia e a versão declarada no projeto. (CEN-03.1)
+CA6 - Dado que o Docker está em execução, quando ./mvnw clean verify é executado, então o resultado é BUILD SUCCESS, com 0 testes falhando. (CEN-05.1)
+
+DEPENDÊNCIAS
+Nenhuma. A subtarefa 3.2 (README do projeto) depende desta história.
+
+PRONTO QUANDO
+O build ./mvnw clean verify termina em BUILD SUCCESS com 0 testes falhando, a migration V1__baseline.sql está criada e o desenvolvedor confirmou CA1 rodando a aplicação localmente.","7200","fundacao","infra","api","teste"
+"1001","1","Subtarefa","Migration inicial, padrões do JPA e versões fixas das imagens","FLUXO GERAL DO ÉPICO (contexto comum a todos os tickets do épico)
+O operacoes-energia é um serviço de integração, em projeto de estudo e portfólio, que registrará operações bilaterais de compra e venda de energia elétrica e avisará um contexto de liquidação para calcular o valor financeiro. O épico CP-27 entrega a fundação do projeto, sem funcionalidade de negócio.
+Fluxo completo: o desenvolvedor, com o Docker em execução, roda a aplicação; o Docker Compose Support inicia PostgreSQL e Kafka; o Flyway aplica a migration inicial; o Hibernate valida o esquema; a aplicação atende em http://localhost:8080 e informa saúde e versão pelo Actuator. O build verifica as regras de arquitetura e os testes de integração, e o GitHub Actions executa o mesmo build em push na main e em pull requests.
+Arquitetura e regras invioláveis do repositório:
+- Java 25, Spring Boot 4.2.1 e Maven, em um único projeto. Pacote raiz: br.com.brunolpaschoal.operacoes.
+- Dois contextos em pacotes separados: trading (registro das operações) e settlement (liquidação, que apenas consumirá eventos). Um não depende do outro.
+- Camadas: domain, application, infrastructure e api, nesta ordem. O settlement não tem api.
+- O domain usa somente o JDK e jakarta.persistence, nunca Spring.
+- Esquema de banco somente por migrations do Flyway, escritas à mão. Nunca executar ./mvnw spring-boot:run, pois isso aplica migrations no banco local; o Flyway em Testcontainers é permitido.
+- Testes automatizados são obrigatórios. Testes de integração usam Testcontainers, com o Docker em execução.
+- Código, nomes e comentários em inglês. Indentação com tab em Java. Classes de teste sem public e com o sufixo Tests.
+- Configuração em application.yml. Nenhum segredo versionado e nenhuma dependência nova no pom.xml.
+- Commits, branches e push são feitos somente pelo desenvolvedor.
+Escopo geral desta fase: ambiente local, saúde e informações, estrutura de pacotes, regras de arquitetura, CI e README. Ficam fora: endpoints e regras de negócio, produção e consumo de mensagens Kafka, bloqueio de merge na main, autenticação e autorização.
+
+CONTEXTO DESTA FUNCIONALIDADE
+O projeto gerado pelo Spring Initializr já compila e já tem um teste que sobe a aplicação com PostgreSQL e Kafka em Testcontainers. Faltam a migration inicial e a configuração do Actuator. As imagens dos contêineres usam latest, o que pode quebrar o build sem mudança no código. Esta história deixa a aplicação pronta para subir com o banco versionado e para informar a própria saúde.
+A história se divide em duas subtarefas: 1.1 (migration inicial, padrões do JPA e versões fixas das imagens) e 1.2 (consulta de saúde e de informações).
+Fora do escopo da funcionalidade inteira: tabelas de negócio, endpoints próprios, uso de mensagens Kafka e autenticação.
+
+ESTA TAREFA DENTRO DA FUNCIONALIDADE
+Funcionalidade: Aplicação sobe com banco e informa a sua saúde (2h no total, dividida em 2 tarefas).
+Esta tarefa é a 1 de 2: Migration inicial, padrões do JPA e versões fixas das imagens (1h).
+
+VERIFICAR ANTES DE COMEÇAR
+- O Docker está em execução (docker info responde sem erro). Sem ele, os testes de integração falham.
+- A pasta src/main/resources/db/migration ainda não existe.
+
+O QUE ENTREGAR
+A migration inicial do Flyway, sem nenhum objeto de banco, os padrões do JPA e as imagens dos contêineres com versão fixa. Testes comprovam que a migration é aplicada e que a aplicação não sobe sem banco.
+Ao final, a aplicação sobe com o histórico do Flyway iniciado. A configuração de saúde e de informações fica para a tarefa 1.2.
+
+ARQUIVOS A CRIAR
+- src/main/resources/db/migration/V1__baseline.sql
+- src/test/java/br/com/brunolpaschoal/operacoes/StartupWithoutDatabaseTests.java
+
+ARQUIVOS A ALTERAR
+- src/main/resources/application.yml (padrões do JPA)
+- compose.yaml (versões das imagens)
+- src/test/java/br/com/brunolpaschoal/operacoes/TestcontainersConfiguration.java (versões das imagens)
+- src/test/java/br/com/brunolpaschoal/operacoes/OperacoesEnergiaApplicationTests.java (verificação da migration)
+
+PADRÕES A SEGUIR
+- OperacoesEnergiaApplicationTests.java é a referência de teste de integração: @SpringBootTest com @Import(TestcontainersConfiguration.class).
+- TestcontainersConfiguration.java é a referência de contêiner de teste: beans com @ServiceConnection.
+
+CONTRATO
+application.yml, conteúdo completo ao final desta tarefa:
+
+spring:
+  application:
+    name: operacoes-energia
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+
+Imagens, em compose.yaml e em TestcontainersConfiguration.java:
+- postgres:19 no lugar de postgres:latest
+- apache/kafka-native:4.3.1 no lugar de apache/kafka-native:latest
+O restante desses dois arquivos não muda. O Kafka permanece no compose e nos testes.
+
+OperacoesEnergiaApplicationTests:
+- manter o teste contextLoads;
+- novo teste baselineMigrationIsApplied: com JdbcTemplate, confere que flyway_schema_history tem exatamente um registro com version igual a 1 e success igual a true;
+- novo teste baselineMigrationCreatesNoTables: consulta information_schema.tables com table_schema igual a public e confere que a única tabela é flyway_schema_history.
+
+StartupWithoutDatabaseTests:
+- não usa @SpringBootTest nem Testcontainers; usa @ExtendWith(OutputCaptureExtension.class);
+- teste applicationDoesNotStartWithoutDatabase(CapturedOutput output): executa new SpringApplicationBuilder(OperacoesEnergiaApplication.class).run(...) com os argumentos abaixo;
+- confere que é lançada exceção cuja causa raiz é java.net.ConnectException e que a saída contém ""Application run failed"".
+Argumentos:
+--spring.datasource.url=jdbc:postgresql://localhost:1/unavailable
+--spring.datasource.username=test
+--spring.datasource.password=test
+--spring.docker.compose.enabled=false
+--server.port=0
+
+REGRAS DE NEGÓCIO
+1. Rodar a aplicação localmente inicia o PostgreSQL sem comando adicional, desde que o Docker esteja em execução. Isso já é feito por spring-boot-docker-compose e compose.yaml e deve continuar funcionando. (RN-01)
+2. A migration inicial é aplicada na subida e não cria nenhum objeto de negócio no banco. (RN-02)
+3. A aplicação não inicia se o banco estiver indisponível na subida, e o erro é registrado no log. (RN-03)
+
+MIGRATION
+Nome: V1__baseline.sql, criada à mão em src/main/resources/db/migration. Conteúdo completo:
+-- Baseline: business tables are created by the following migrations.
+NÃO aplicar no banco local: a migration é aplicada pelo Flyway quando o desenvolvedor roda ./mvnw spring-boot:run. A aplicação em Testcontainers, durante os testes, é permitida.
+
+ATENÇÃO
+- Depois de aplicada, a V1__baseline.sql não pode ser editada: o Flyway valida o checksum e a aplicação deixaria de subir.
+- As credenciais do compose.yaml são fictícias e locais; não alterar.
+- A tarefa 1.2 (Consulta de saúde e de informações) amplia o application.yml e acrescenta uma anotação a OperacoesEnergiaApplicationTests.
+
+FORA DE ESCOPO
+- Configuração do Actuator e teste de queda do banco com a aplicação em execução: tarefa 1.2.
+- Redução do tempo de espera do pool de conexões: decidido manter o padrão de 30 s.
+
+CRITÉRIOS DE ACEITE
+CA1 - Dado que o Docker está em execução, quando os testes de integração sobem a aplicação, então a versão 1 consta com sucesso em flyway_schema_history e não há outra tabela no esquema public. (CEN-05.1)
+CA2 - Dado que o banco não está acessível, quando a aplicação é iniciada, então ela lança exceção com causa raiz ConnectException e o log contém ""Application run failed"". (CEN-01.2)
+CA3 - Dados compose.yaml e TestcontainersConfiguration.java, quando são lidos, então usam postgres:19 e apache/kafka-native:4.3.1, sem nenhuma ocorrência de latest.
+CA4 - Dado que o Docker está em execução, quando o desenvolvedor roda ./mvnw spring-boot:run, então o PostgreSQL é iniciado, a migration é aplicada e a aplicação sobe. Validação manual do desenvolvedor. (CEN-01.1)
+
+DEPENDÊNCIAS
+Nenhuma.
+
+VALIDAÇÃO
+./mvnw clean verify com BUILD SUCCESS e 0 testes falhando, com o Docker em execução. Migration criada e não aplicada no banco local. Informar no relatório que CA4 fica para o desenvolvedor.","3600","fundacao","infra","teste",""
+"1002","1","Subtarefa","Consulta de saúde e de informações","FLUXO GERAL DO ÉPICO (contexto comum a todos os tickets do épico)
+O operacoes-energia é um serviço de integração, em projeto de estudo e portfólio, que registrará operações bilaterais de compra e venda de energia elétrica e avisará um contexto de liquidação para calcular o valor financeiro. O épico CP-27 entrega a fundação do projeto, sem funcionalidade de negócio.
+Fluxo completo: o desenvolvedor, com o Docker em execução, roda a aplicação; o Docker Compose Support inicia PostgreSQL e Kafka; o Flyway aplica a migration inicial; o Hibernate valida o esquema; a aplicação atende em http://localhost:8080 e informa saúde e versão pelo Actuator. O build verifica as regras de arquitetura e os testes de integração, e o GitHub Actions executa o mesmo build em push na main e em pull requests.
+Arquitetura e regras invioláveis do repositório:
+- Java 25, Spring Boot 4.2.1 e Maven, em um único projeto. Pacote raiz: br.com.brunolpaschoal.operacoes.
+- Dois contextos em pacotes separados: trading (registro das operações) e settlement (liquidação, que apenas consumirá eventos). Um não depende do outro.
+- Camadas: domain, application, infrastructure e api, nesta ordem. O settlement não tem api.
+- O domain usa somente o JDK e jakarta.persistence, nunca Spring.
+- Esquema de banco somente por migrations do Flyway, escritas à mão. Nunca executar ./mvnw spring-boot:run, pois isso aplica migrations no banco local; o Flyway em Testcontainers é permitido.
+- Testes automatizados são obrigatórios. Testes de integração usam Testcontainers, com o Docker em execução.
+- Código, nomes e comentários em inglês. Indentação com tab em Java. Classes de teste sem public e com o sufixo Tests.
+- Configuração em application.yml. Nenhum segredo versionado e nenhuma dependência nova no pom.xml.
+- Commits, branches e push são feitos somente pelo desenvolvedor.
+Escopo geral desta fase: ambiente local, saúde e informações, estrutura de pacotes, regras de arquitetura, CI e README. Ficam fora: endpoints e regras de negócio, produção e consumo de mensagens Kafka, bloqueio de merge na main, autenticação e autorização.
+
+CONTEXTO DESTA FUNCIONALIDADE
+O projeto gerado pelo Spring Initializr já compila e já tem um teste que sobe a aplicação com PostgreSQL e Kafka em Testcontainers. Faltam a migration inicial e a configuração do Actuator. As imagens dos contêineres usam latest, o que pode quebrar o build sem mudança no código. Esta história deixa a aplicação pronta para subir com o banco versionado e para informar a própria saúde.
+A história se divide em duas subtarefas: 1.1 (migration inicial, padrões do JPA e versões fixas das imagens) e 1.2 (consulta de saúde e de informações).
+Fora do escopo da funcionalidade inteira: tabelas de negócio, endpoints próprios, uso de mensagens Kafka e autenticação.
+
+ESTA TAREFA DENTRO DA FUNCIONALIDADE
+Funcionalidade: Aplicação sobe com banco e informa a sua saúde (2h no total, dividida em 2 tarefas).
+Esta tarefa é a 2 de 2: Consulta de saúde e de informações (1h).
+
+VERIFICAR ANTES DE COMEÇAR
+- O Docker está em execução (docker info responde sem erro).
+- A tarefa 1.1 está implementada: src/main/resources/db/migration/V1__baseline.sql existe, application.yml tem spring.jpa.hibernate.ddl-auto igual a validate e TestcontainersConfiguration.java usa postgres:19.
+
+O QUE ENTREGAR
+A configuração do Actuator para que a aplicação informe a sua saúde, com o status de cada componente, e o seu nome e versão. Testes de integração cobrem as respostas, os endpoints não expostos e a queda e o retorno do banco com a aplicação em execução.
+Ao final, a história 1 está completa.
+
+ARQUIVOS A CRIAR
+- src/test/java/br/com/brunolpaschoal/operacoes/ActuatorEndpointsTests.java
+- src/test/java/br/com/brunolpaschoal/operacoes/DatabaseOutageTests.java
+
+ARQUIVOS A ALTERAR
+- src/main/resources/application.yml (seções management e info)
+- src/test/java/br/com/brunolpaschoal/operacoes/OperacoesEnergiaApplicationTests.java (acrescentar @AutoConfigureMockMvc)
+
+PADRÕES A SEGUIR
+- OperacoesEnergiaApplicationTests.java é a referência de teste de integração.
+- TestcontainersConfiguration.java é a referência de contêiner com @ServiceConnection.
+
+CONTRATO
+Acrescentar ao application.yml, sem alterar a seção spring existente:
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      show-components: always
+      show-details: never
+  info:
+    env:
+      enabled: true
+
+info:
+  app:
+    name: '@project.name@'
+    version: '@project.version@'
+
+Os valores entre arrobas são preenchidos pelo Maven a partir do pom.xml; o spring-boot-starter-parent já filtra application.yml. As aspas são obrigatórias, porque YAML não aceita valor iniciado por arroba.
+
+Endpoints, todos do Actuator e sem autenticação:
+- GET /actuator/health: 200 quando UP e 503 quando DOWN. Contém status e components.db.status. Outros componentes padrão do Spring Boot também aparecem, somente com o status. Trecho relevante: {""status"":""UP"",""components"":{""db"":{""status"":""UP""}}}
+- GET /actuator/info: 200. Resposta: {""app"":{""name"":""operacoes-energia"",""version"":""0.0.1-SNAPSHOT""}}
+- GET /actuator/env e demais endpoints do Actuator: 404.
+
+ActuatorEndpointsTests:
+- anotações: @SpringBootTest, @AutoConfigureMockMvc (pacote org.springframework.boot.webmvc.test.autoconfigure) e @Import(TestcontainersConfiguration.class). OperacoesEnergiaApplicationTests passa a ter exatamente as mesmas anotações, para as duas classes reutilizarem o contexto e os contêineres;
+- healthShowsDatabaseStatusWithoutDetails: 200, status UP, components.db.status UP e components.db.details ausente;
+- infoShowsOnlyNameAndVersion: 200 e corpo exatamente igual à resposta acima, em comparação estrita de JSON;
+- otherActuatorEndpointsAreNotExposed: GET /actuator/env responde 404.
+
+DatabaseOutageTests:
+- anotações: @SpringBootTest com as propriedades abaixo, @AutoConfigureMockMvc, @Testcontainers e @DirtiesContext;
+- contêiner próprio: campo estático PostgreSQLContainer (pacote org.testcontainers.postgresql), imagem postgres:19, com @Container e @ServiceConnection. Não importa TestcontainersConfiguration;
+- um teste, healthFollowsDatabaseAvailability: confere 200 e UP; pausa o contêiner; confere 503, com status DOWN e components.db.status DOWN; retoma o contêiner; aguarda com Awaitility, por até 30 s, 200 e UP;
+- pausa e retomada por postgres.getDockerClient(), com pauseContainerCmd(id).exec() e unpauseContainerCmd(id).exec();
+- @AfterEach retoma o contêiner se ele ainda estiver pausado.
+Propriedades exclusivas deste teste:
+spring.datasource.hikari.connection-timeout=2000
+spring.datasource.hikari.validation-timeout=1000
+spring.datasource.hikari.data-source-properties.socketTimeout=2
+
+REGRAS DE NEGÓCIO
+1. A saúde geral é UP somente se o componente db estiver UP. (RN-04)
+2. Se o banco ficar indisponível com a aplicação em execução, a consulta de saúde responde DOWN com HTTP 503. (RN-05)
+3. Quando o banco volta a ficar disponível, a saúde retorna a UP sem reiniciar a aplicação. (RN-06)
+4. A consulta de saúde mostra o nome e o status de cada componente, sem detalhes internos. (RN-07)
+5. A consulta de informações mostra o nome e a versão da aplicação. (RN-08)
+6. Saúde e informações são consultadas sem autenticação. (RN-09)
+7. Somente health e info ficam expostos entre os endpoints do Actuator. (RN-10)
+
+ATENÇÃO
+- Não usar stop e start no contêiner do teste de queda: a porta publicada pode mudar.
+- O socketTimeout do teste é necessário: a verificação de saúde do Spring Boot chama Connection.isValid(0), sem tempo limite, e o pool não revalida uma conexão usada nos últimos 500 ms. Sem ele, o teste pode ficar preso.
+- Os tempos reduzidos valem somente no teste. No application.yml, o pool mantém o padrão de 30 s, por decisão do desenvolvedor.
+- DatabaseOutageTests não precisa de Kafka: a aplicação ainda não tem consumidores nem tópicos e sobe sem o broker.
+- Não usar o build-info do plugin do Spring Boot: ele também exporia grupo, artefato e data do build.
+- Esta tarefa amplia o application.yml e o teste alterados na tarefa 1.1 (Migration inicial, padrões do JPA e versões fixas das imagens).
+
+FORA DE ESCOPO
+- Autenticação, métricas e outros endpoints do Actuator.
+- Tratamento central de erros com Problem Details: será criado no primeiro épico com endpoint de negócio.
+
+CRITÉRIOS DE ACEITE
+CA1 - Dado que a aplicação e o banco estão disponíveis, quando GET /actuator/health é consultado sem autenticação, então a resposta é 200, com status UP, db em UP e sem detalhes. (CEN-02.1)
+CA2 - Dado que a aplicação está em execução, quando o banco fica indisponível e a saúde é consultada, então a resposta é 503, com status geral DOWN e db em DOWN. (CEN-02.2)
+CA3 - Dado que a saúde está DOWN por falta do banco, quando o banco volta, então a saúde responde 200 com UP, no mesmo contexto da aplicação. (CEN-02.3)
+CA4 - Dado que a aplicação está em execução, quando GET /actuator/env é consultado, então a resposta é 404. (CEN-02.4)
+CA5 - Dado que a aplicação está em execução, quando GET /actuator/info é consultado sem autenticação, então a resposta é 200 e contém somente o nome operacoes-energia e a versão 0.0.1-SNAPSHOT. (CEN-03.1)
+
+DEPENDÊNCIAS
+1.1 - Migration inicial, padrões do JPA e versões fixas das imagens.
+
+VALIDAÇÃO
+./mvnw clean verify com BUILD SUCCESS e 0 testes falhando, com o Docker em execução. O desenvolvedor confere depois, rodando a aplicação, http://localhost:8080/actuator/health e http://localhost:8080/actuator/info.","3600","fundacao","api","teste",""
+"2","CP-27","História","Build recusa violações de arquitetura","FLUXO GERAL DO ÉPICO (contexto comum a todos os tickets do épico)
+O operacoes-energia é um serviço de integração, em projeto de estudo e portfólio, que registrará operações bilaterais de compra e venda de energia elétrica e avisará um contexto de liquidação para calcular o valor financeiro. O épico CP-27 entrega a fundação do projeto, sem funcionalidade de negócio.
+Fluxo completo: o desenvolvedor, com o Docker em execução, roda a aplicação; o Docker Compose Support inicia PostgreSQL e Kafka; o Flyway aplica a migration inicial; o Hibernate valida o esquema; a aplicação atende em http://localhost:8080 e informa saúde e versão pelo Actuator. O build verifica as regras de arquitetura e os testes de integração, e o GitHub Actions executa o mesmo build em push na main e em pull requests.
+Arquitetura e regras invioláveis do repositório:
+- Java 25, Spring Boot 4.2.1 e Maven, em um único projeto. Pacote raiz: br.com.brunolpaschoal.operacoes.
+- Dois contextos em pacotes separados: trading (registro das operações) e settlement (liquidação, que apenas consumirá eventos). Um não depende do outro.
+- Camadas: domain, application, infrastructure e api, nesta ordem. O settlement não tem api.
+- O domain usa somente o JDK e jakarta.persistence, nunca Spring.
+- Esquema de banco somente por migrations do Flyway, escritas à mão. Nunca executar ./mvnw spring-boot:run, pois isso aplica migrations no banco local; o Flyway em Testcontainers é permitido.
+- Testes automatizados são obrigatórios. Testes de integração usam Testcontainers, com o Docker em execução.
+- Código, nomes e comentários em inglês. Indentação com tab em Java. Classes de teste sem public e com o sufixo Tests.
+- Configuração em application.yml. Nenhum segredo versionado e nenhuma dependência nova no pom.xml.
+- Commits, branches e push são feitos somente pelo desenvolvedor.
+Escopo geral desta fase: ambiente local, saúde e informações, estrutura de pacotes, regras de arquitetura, CI e README. Ficam fora: endpoints e regras de negócio, produção e consumo de mensagens Kafka, bloqueio de merge na main, autenticação e autorização.
+
+CONTEXTO DESTA FUNCIONALIDADE
+Hoje src/test/java/br/com/brunolpaschoal/operacoes/ArchitectureTests.java verifica a direção das camadas e as dependências do domínio, mas considera as camadas diretamente sob o pacote raiz. Não há isolamento entre contextos, e as regras passam sem classes para checar. Esta história cria os pacotes dos contextos, aplica as regras a cada um e comprova que elas detectam violações.
+A história se divide em duas subtarefas: 2.1 (pacotes dos contextos e regras aplicadas ao código) e 2.2 (comprovação de que as regras detectam violações).
+Fora do escopo da funcionalidade inteira: classes de negócio em qualquer camada.
+
+OBJETIVO
+Como desenvolvedor, quero que o build recuse violações de arquitetura, para que as fronteiras entre camadas e contextos se mantenham ao longo dos épicos.
+
+CRITÉRIOS DE ACEITE
+CA1 - Dado que o código respeita as regras, quando o build é executado, então os testes de arquitetura passam. (CEN-04.1)
+CA2 - Dada uma classe em domain que depende do Spring ou de outra camada, quando a regra é verificada, então a violação é detectada. (CEN-04.2)
+CA3 - Dada uma classe em api que depende de infrastructure, quando a regra é verificada, então a violação é detectada. (CEN-04.3)
+CA4 - Dada uma classe em application que depende de infrastructure ou de api, quando a regra é verificada, então a violação é detectada. (CEN-04.4)
+CA5 - Dada uma classe em um contexto que depende do outro, quando a regra é verificada em cada sentido, então a violação é detectada. (CEN-04.5)
+
+DEPENDÊNCIAS
+Nenhuma. A subtarefa 3.2 (README do projeto) depende desta história.
+
+PRONTO QUANDO
+O build ./mvnw clean verify termina em BUILD SUCCESS com 0 testes falhando, os pacotes dos dois contextos existem e cada regra tem ao menos uma violação de exemplo detectada.","7200","fundacao","domain","teste",""
+"1003","2","Subtarefa","Pacotes dos contextos e regras aplicadas ao código","FLUXO GERAL DO ÉPICO (contexto comum a todos os tickets do épico)
+O operacoes-energia é um serviço de integração, em projeto de estudo e portfólio, que registrará operações bilaterais de compra e venda de energia elétrica e avisará um contexto de liquidação para calcular o valor financeiro. O épico CP-27 entrega a fundação do projeto, sem funcionalidade de negócio.
+Fluxo completo: o desenvolvedor, com o Docker em execução, roda a aplicação; o Docker Compose Support inicia PostgreSQL e Kafka; o Flyway aplica a migration inicial; o Hibernate valida o esquema; a aplicação atende em http://localhost:8080 e informa saúde e versão pelo Actuator. O build verifica as regras de arquitetura e os testes de integração, e o GitHub Actions executa o mesmo build em push na main e em pull requests.
+Arquitetura e regras invioláveis do repositório:
+- Java 25, Spring Boot 4.2.1 e Maven, em um único projeto. Pacote raiz: br.com.brunolpaschoal.operacoes.
+- Dois contextos em pacotes separados: trading (registro das operações) e settlement (liquidação, que apenas consumirá eventos). Um não depende do outro.
+- Camadas: domain, application, infrastructure e api, nesta ordem. O settlement não tem api.
+- O domain usa somente o JDK e jakarta.persistence, nunca Spring.
+- Esquema de banco somente por migrations do Flyway, escritas à mão. Nunca executar ./mvnw spring-boot:run, pois isso aplica migrations no banco local; o Flyway em Testcontainers é permitido.
+- Testes automatizados são obrigatórios. Testes de integração usam Testcontainers, com o Docker em execução.
+- Código, nomes e comentários em inglês. Indentação com tab em Java. Classes de teste sem public e com o sufixo Tests.
+- Configuração em application.yml. Nenhum segredo versionado e nenhuma dependência nova no pom.xml.
+- Commits, branches e push são feitos somente pelo desenvolvedor.
+Escopo geral desta fase: ambiente local, saúde e informações, estrutura de pacotes, regras de arquitetura, CI e README. Ficam fora: endpoints e regras de negócio, produção e consumo de mensagens Kafka, bloqueio de merge na main, autenticação e autorização.
+
+CONTEXTO DESTA FUNCIONALIDADE
+Hoje src/test/java/br/com/brunolpaschoal/operacoes/ArchitectureTests.java verifica a direção das camadas e as dependências do domínio, mas considera as camadas diretamente sob o pacote raiz. Não há isolamento entre contextos, e as regras passam sem classes para checar. Esta história cria os pacotes dos contextos, aplica as regras a cada um e comprova que elas detectam violações.
+A história se divide em duas subtarefas: 2.1 (pacotes dos contextos e regras aplicadas ao código) e 2.2 (comprovação de que as regras detectam violações).
+Fora do escopo da funcionalidade inteira: classes de negócio em qualquer camada.
+
+ESTA TAREFA DENTRO DA FUNCIONALIDADE
+Funcionalidade: Build recusa violações de arquitetura (2h no total, dividida em 2 tarefas).
+Esta tarefa é a 1 de 2: Pacotes dos contextos e regras aplicadas ao código (1h).
+
+O QUE ENTREGAR
+Os pacotes dos contextos trading e settlement, com as suas camadas, e as regras de arquitetura extraídas para uma classe reutilizável e aplicadas a cada contexto. O CLAUDE.md passa a descrever a organização por contexto.
+Ao final, o build falha se o código de produção violar qualquer regra. Como ainda não há classes nos pacotes, a comprovação de que as regras detectam violações fica para a tarefa 2.2.
+
+ARQUIVOS A CRIAR
+- src/main/java/br/com/brunolpaschoal/operacoes/trading/package-info.java
+- src/main/java/br/com/brunolpaschoal/operacoes/trading/domain/package-info.java
+- src/main/java/br/com/brunolpaschoal/operacoes/trading/application/package-info.java
+- src/main/java/br/com/brunolpaschoal/operacoes/trading/infrastructure/package-info.java
+- src/main/java/br/com/brunolpaschoal/operacoes/trading/api/package-info.java
+- src/main/java/br/com/brunolpaschoal/operacoes/settlement/package-info.java
+- src/main/java/br/com/brunolpaschoal/operacoes/settlement/domain/package-info.java
+- src/main/java/br/com/brunolpaschoal/operacoes/settlement/application/package-info.java
+- src/main/java/br/com/brunolpaschoal/operacoes/settlement/infrastructure/package-info.java
+- src/test/java/br/com/brunolpaschoal/operacoes/ArchitectureRules.java
+
+ARQUIVOS A ALTERAR
+- src/test/java/br/com/brunolpaschoal/operacoes/ArchitectureTests.java (usa ArchitectureRules em cada contexto)
+- CLAUDE.md (regra de organização dos pacotes)
+
+PADRÕES A SEGUIR
+- ArchitectureTests.java é a referência das regras: as definições atuais de camadas e de domínio são preservadas, trocando a constante ROOT pelo pacote do contexto.
+
+CONTRATO
+Cada package-info.java tem um Javadoc de uma frase, em inglês, sobre a responsabilidade do pacote, e a declaração do pacote. Textos:
+- trading: Trading context: registers bilateral energy purchase and sale operations.
+- trading.domain: Trading business model and rules, free of Spring dependencies.
+- trading.application: Trading use cases, orchestrating the domain.
+- trading.infrastructure: Trading technical adapters, such as persistence and messaging.
+- trading.api: Trading HTTP endpoints.
+- settlement: Settlement context: consumes trading events and calculates the financial value.
+- settlement.domain: Settlement business model and rules, free of Spring dependencies.
+- settlement.application: Settlement use cases, orchestrating the domain.
+- settlement.infrastructure: Settlement technical adapters, such as persistence and event consumption.
+
+ArchitectureRules, no pacote br.com.brunolpaschoal.operacoes, classe final sem public e com construtor privado:
+
+static ArchRule domainDependsOnlyOnJdkAndJpa(String contextPackage) {
+	return classes().that().resideInAPackage(contextPackage + "".domain.."")
+		.should().onlyDependOnClassesThat()
+		.resideInAnyPackage(contextPackage + "".domain.."", ""java.."", ""jakarta.persistence.."")
+		.allowEmptyShould(true);
+}
+
+static ArchRule layersRespectDependencyDirection(String contextPackage) {
+	return layeredArchitecture().consideringOnlyDependenciesInLayers()
+		.withOptionalLayers(true)
+		.layer(""Domain"").definedBy(contextPackage + "".domain.."")
+		.layer(""Application"").definedBy(contextPackage + "".application.."")
+		.layer(""Infrastructure"").definedBy(contextPackage + "".infrastructure.."")
+		.layer(""Api"").definedBy(contextPackage + "".api.."")
+		.whereLayer(""Api"").mayNotBeAccessedByAnyLayer()
+		.whereLayer(""Infrastructure"").mayNotBeAccessedByAnyLayer()
+		.whereLayer(""Application"").mayOnlyBeAccessedByLayers(""Infrastructure"", ""Api"");
+}
+
+static ArchRule contextDoesNotDependOn(String contextPackage, String otherContextPackage) {
+	return noClasses().that().resideInAPackage(contextPackage + "".."")
+		.should().dependOnClassesThat().resideInAPackage(otherContextPackage + "".."")
+		.allowEmptyShould(true);
+}
+
+ArchitectureTests:
+- mantém a importação das classes de br.com.brunolpaschoal.operacoes com ImportOption.DoNotIncludeTests;
+- domainDependsOnlyOnJdkAndJpa e layersRespectDependencyDirection são verificadas em br.com.brunolpaschoal.operacoes.trading e em br.com.brunolpaschoal.operacoes.settlement;
+- contextsDoNotDependOnEachOther verifica contextDoesNotDependOn de trading para settlement e de settlement para trading.
+
+CLAUDE.md, na seção Padrões técnicos. Substituir o item:
+- Pacotes por camada dentro de `br.com.brunolpaschoal.operacoes`; regras de dependência verificadas com ArchUnit.
+por:
+- Pacotes por contexto (`trading` e `settlement`) dentro de `br.com.brunolpaschoal.operacoes` e, em cada contexto, por camada; `settlement` não tem `api`; regras de dependência verificadas com ArchUnit.
+
+REGRAS DE NEGÓCIO
+1. O contexto trading tem as camadas domain, application, infrastructure e api. (RN-11)
+2. O contexto settlement tem as camadas domain, application e infrastructure, sem api, pois apenas consome eventos. (RN-12)
+3. O domain não depende do Spring nem das outras camadas; usa somente o JDK e jakarta.persistence. (RN-13)
+4. A api não acessa a infrastructure diretamente. (RN-14)
+5. A application não depende da infrastructure nem da api. (RN-15)
+6. trading e settlement não dependem um do outro, em nenhum dos sentidos. (RN-16)
+7. O build falha quando qualquer uma das regras RN-13 a RN-16 é violada. (RN-17)
+
+ATENÇÃO
+- Os pacotes sem classes são versionados pelo package-info.java. Não criar .gitkeep nem classes vazias.
+- allowEmptyShould(true) e withOptionalLayers(true) são necessários enquanto os pacotes não têm classes.
+- A tarefa 2.2 (Comprovação de que as regras detectam violações) usa ArchitectureRules sem alterá-la.
+
+FORA DE ESCOPO
+- Classes de exemplo com violações: tarefa 2.2.
+- Pacote settlement.api: não deve ser criado.
+
+CRITÉRIOS DE ACEITE
+CA1 - Dado que o código respeita as regras, quando o build é executado, então as três regras passam nos dois contextos, com o isolamento verificado nos dois sentidos. (CEN-04.1)
+CA2 - Dado o código-fonte, quando os pacotes são listados, então trading tem quatro camadas e settlement tem três, sem api, cada uma com package-info.java.
+CA3 - Dado o CLAUDE.md, quando a seção Padrões técnicos é lida, então ela descreve os pacotes por contexto e, em cada contexto, por camada.
+CA4 - Dada uma classe temporária em trading.domain, no código de produção, que depende do Spring, quando o build é executado, então ArchitectureTests falha e o resultado é BUILD FAILURE. A classe é removida logo depois da conferência. (CEN-05.2)
+
+DEPENDÊNCIAS
+Nenhuma.
+
+VALIDAÇÃO
+./mvnw clean verify com BUILD SUCCESS e 0 testes falhando, com o Docker em execução. Para uma conferência rápida, sem Docker: ./mvnw test -Dtest=ArchitectureTests.","3600","fundacao","domain","teste",""
+"1004","2","Subtarefa","Comprovação de que as regras detectam violações","FLUXO GERAL DO ÉPICO (contexto comum a todos os tickets do épico)
+O operacoes-energia é um serviço de integração, em projeto de estudo e portfólio, que registrará operações bilaterais de compra e venda de energia elétrica e avisará um contexto de liquidação para calcular o valor financeiro. O épico CP-27 entrega a fundação do projeto, sem funcionalidade de negócio.
+Fluxo completo: o desenvolvedor, com o Docker em execução, roda a aplicação; o Docker Compose Support inicia PostgreSQL e Kafka; o Flyway aplica a migration inicial; o Hibernate valida o esquema; a aplicação atende em http://localhost:8080 e informa saúde e versão pelo Actuator. O build verifica as regras de arquitetura e os testes de integração, e o GitHub Actions executa o mesmo build em push na main e em pull requests.
+Arquitetura e regras invioláveis do repositório:
+- Java 25, Spring Boot 4.2.1 e Maven, em um único projeto. Pacote raiz: br.com.brunolpaschoal.operacoes.
+- Dois contextos em pacotes separados: trading (registro das operações) e settlement (liquidação, que apenas consumirá eventos). Um não depende do outro.
+- Camadas: domain, application, infrastructure e api, nesta ordem. O settlement não tem api.
+- O domain usa somente o JDK e jakarta.persistence, nunca Spring.
+- Esquema de banco somente por migrations do Flyway, escritas à mão. Nunca executar ./mvnw spring-boot:run, pois isso aplica migrations no banco local; o Flyway em Testcontainers é permitido.
+- Testes automatizados são obrigatórios. Testes de integração usam Testcontainers, com o Docker em execução.
+- Código, nomes e comentários em inglês. Indentação com tab em Java. Classes de teste sem public e com o sufixo Tests.
+- Configuração em application.yml. Nenhum segredo versionado e nenhuma dependência nova no pom.xml.
+- Commits, branches e push são feitos somente pelo desenvolvedor.
+Escopo geral desta fase: ambiente local, saúde e informações, estrutura de pacotes, regras de arquitetura, CI e README. Ficam fora: endpoints e regras de negócio, produção e consumo de mensagens Kafka, bloqueio de merge na main, autenticação e autorização.
+
+CONTEXTO DESTA FUNCIONALIDADE
+Hoje src/test/java/br/com/brunolpaschoal/operacoes/ArchitectureTests.java verifica a direção das camadas e as dependências do domínio, mas considera as camadas diretamente sob o pacote raiz. Não há isolamento entre contextos, e as regras passam sem classes para checar. Esta história cria os pacotes dos contextos, aplica as regras a cada um e comprova que elas detectam violações.
+A história se divide em duas subtarefas: 2.1 (pacotes dos contextos e regras aplicadas ao código) e 2.2 (comprovação de que as regras detectam violações).
+Fora do escopo da funcionalidade inteira: classes de negócio em qualquer camada.
+
+ESTA TAREFA DENTRO DA FUNCIONALIDADE
+Funcionalidade: Build recusa violações de arquitetura (2h no total, dividida em 2 tarefas).
+Esta tarefa é a 2 de 2: Comprovação de que as regras detectam violações (1h).
+
+VERIFICAR ANTES DE COMEÇAR
+- A tarefa 2.1 está implementada: src/test/java/br/com/brunolpaschoal/operacoes/ArchitectureRules.java existe e tem os métodos domainDependsOnlyOnJdkAndJpa(String contextPackage), layersRespectDependencyDirection(String contextPackage) e contextDoesNotDependOn(String contextPackage, String otherContextPackage), todos devolvendo ArchRule.
+
+O QUE ENTREGAR
+Classes de exemplo, existentes somente nos testes, que violam cada regra de arquitetura, e um teste que comprova que a regra correspondente detecta cada violação. As regras são as mesmas aplicadas ao código de produção.
+Ao final, a história 2 está completa.
+
+ARQUIVOS A CRIAR
+- src/test/java/br/com/brunolpaschoal/operacoes/ArchitectureRulesTests.java
+- src/test/java/br/com/brunolpaschoal/operacoes/archfixtures/trading/domain/DomainDependingOnSpring.java
+- src/test/java/br/com/brunolpaschoal/operacoes/archfixtures/trading/domain/DomainDependingOnApplication.java
+- src/test/java/br/com/brunolpaschoal/operacoes/archfixtures/trading/api/ApiDependingOnInfrastructure.java
+- src/test/java/br/com/brunolpaschoal/operacoes/archfixtures/trading/application/ApplicationDependingOnInfrastructure.java
+- src/test/java/br/com/brunolpaschoal/operacoes/archfixtures/trading/application/ApplicationDependingOnApi.java
+- src/test/java/br/com/brunolpaschoal/operacoes/archfixtures/trading/application/TradingDependingOnSettlement.java
+- src/test/java/br/com/brunolpaschoal/operacoes/archfixtures/settlement/application/SettlementDependingOnTrading.java
+- src/test/java/br/com/brunolpaschoal/operacoes/archfixtures/trading/application/ApplicationSample.java
+- src/test/java/br/com/brunolpaschoal/operacoes/archfixtures/trading/infrastructure/InfrastructureSample.java
+- src/test/java/br/com/brunolpaschoal/operacoes/archfixtures/trading/api/ApiSample.java
+- src/test/java/br/com/brunolpaschoal/operacoes/archfixtures/settlement/application/SettlementSample.java
+
+ARQUIVOS A ALTERAR
+Nenhum.
+
+PADRÕES A SEGUIR
+- ArchitectureTests.java é a referência de importação de classes com ClassFileImporter.
+- ArchitectureRules.java é a fonte das regras. Não duplicar nem alterar as definições.
+
+CONTRATO
+Pacote base das classes de exemplo: br.com.brunolpaschoal.operacoes.archfixtures
+Pacotes dos contextos de exemplo: br.com.brunolpaschoal.operacoes.archfixtures.trading e br.com.brunolpaschoal.operacoes.archfixtures.settlement
+
+Classes com violação. Cada uma é public e tem um único campo privado do tipo indicado:
+- trading.domain.DomainDependingOnSpring: campo org.springframework.context.ApplicationContext. Detectada por domainDependsOnlyOnJdkAndJpa(trading).
+- trading.domain.DomainDependingOnApplication: campo trading.application.ApplicationSample. Detectada por domainDependsOnlyOnJdkAndJpa(trading) e por layersRespectDependencyDirection(trading).
+- trading.api.ApiDependingOnInfrastructure: campo trading.infrastructure.InfrastructureSample. Detectada por layersRespectDependencyDirection(trading).
+- trading.application.ApplicationDependingOnInfrastructure: campo trading.infrastructure.InfrastructureSample. Detectada por layersRespectDependencyDirection(trading).
+- trading.application.ApplicationDependingOnApi: campo trading.api.ApiSample. Detectada por layersRespectDependencyDirection(trading).
+- trading.application.TradingDependingOnSettlement: campo settlement.application.SettlementSample. Detectada por contextDoesNotDependOn(trading, settlement).
+- settlement.application.SettlementDependingOnTrading: campo trading.application.ApplicationSample. Detectada por contextDoesNotDependOn(settlement, trading).
+Classes de apoio, public e vazias: trading.application.ApplicationSample, trading.infrastructure.InfrastructureSample, trading.api.ApiSample e settlement.application.SettlementSample.
+
+ArchitectureRulesTests:
+- importa somente br.com.brunolpaschoal.operacoes.archfixtures, com new ClassFileImporter().importPackages(...), sem ImportOption.DoNotIncludeTests;
+- tem uma verificação para cada par de classe e regra da lista acima, oito no total;
+- cada verificação executa rule.evaluate(classes), exige hasViolation() verdadeiro e confere que algum item de getFailureReport().getDetails() contém o nome completo da classe esperada.
+
+REGRAS DE NEGÓCIO
+1. Testes automatizados comprovam que cada uma das regras abaixo detecta uma violação, com classes de exemplo existentes somente nos testes. (RN-18)
+2. O domain não depende do Spring nem das outras camadas; usa somente o JDK e jakarta.persistence. (RN-13)
+3. A api não acessa a infrastructure diretamente. (RN-14)
+4. A application não depende da infrastructure nem da api. (RN-15)
+5. trading e settlement não dependem um do outro, em nenhum dos sentidos. (RN-16)
+
+ATENÇÃO
+- As classes de exemplo não podem ter anotações do Spring, como @Component ou @Service: elas ficam sob o pacote raiz e seriam registradas pelo component scan nos testes de integração.
+- Conferir o nome da classe nos detalhes é obrigatório: só hasViolation() deixaria uma violação encobrir a falta de outra.
+- As classes de exemplo não afetam ArchitectureTests, que ignora as classes de teste.
+
+FORA DE ESCOPO
+- Alterar as regras ou ArchitectureTests.
+- Criar classes em src/main.
+
+CRITÉRIOS DE ACEITE
+CA1 - Dadas classes de exemplo em domain que dependem do Spring e da application, quando a regra é verificada, então cada violação é detectada e cita a classe. (CEN-04.2)
+CA2 - Dada uma classe de exemplo em api que depende de infrastructure, quando a regra é verificada, então a violação é detectada e cita a classe. (CEN-04.3)
+CA3 - Dadas classes de exemplo em application que dependem de infrastructure e de api, quando a regra é verificada, então cada violação é detectada e cita a classe. (CEN-04.4)
+CA4 - Dada uma classe de exemplo em cada contexto que depende do outro, quando a regra é verificada em cada sentido, então a violação é detectada e cita a classe. (CEN-04.5)
+CA5 - Dadas as classes de exemplo no projeto, quando o build é executado, então ArchitectureTests e os testes de integração continuam passando.
+
+DEPENDÊNCIAS
+2.1 - Pacotes dos contextos e regras aplicadas ao código.
+
+VALIDAÇÃO
+./mvnw clean verify com BUILD SUCCESS e 0 testes falhando, com o Docker em execução. Para uma conferência rápida, sem Docker: ./mvnw test -Dtest=ArchitectureRulesTests.","3600","fundacao","teste","",""
+"3","CP-27","História","Build automático no GitHub e guia de uso","FLUXO GERAL DO ÉPICO (contexto comum a todos os tickets do épico)
+O operacoes-energia é um serviço de integração, em projeto de estudo e portfólio, que registrará operações bilaterais de compra e venda de energia elétrica e avisará um contexto de liquidação para calcular o valor financeiro. O épico CP-27 entrega a fundação do projeto, sem funcionalidade de negócio.
+Fluxo completo: o desenvolvedor, com o Docker em execução, roda a aplicação; o Docker Compose Support inicia PostgreSQL e Kafka; o Flyway aplica a migration inicial; o Hibernate valida o esquema; a aplicação atende em http://localhost:8080 e informa saúde e versão pelo Actuator. O build verifica as regras de arquitetura e os testes de integração, e o GitHub Actions executa o mesmo build em push na main e em pull requests.
+Arquitetura e regras invioláveis do repositório:
+- Java 25, Spring Boot 4.2.1 e Maven, em um único projeto. Pacote raiz: br.com.brunolpaschoal.operacoes.
+- Dois contextos em pacotes separados: trading (registro das operações) e settlement (liquidação, que apenas consumirá eventos). Um não depende do outro.
+- Camadas: domain, application, infrastructure e api, nesta ordem. O settlement não tem api.
+- O domain usa somente o JDK e jakarta.persistence, nunca Spring.
+- Esquema de banco somente por migrations do Flyway, escritas à mão. Nunca executar ./mvnw spring-boot:run, pois isso aplica migrations no banco local; o Flyway em Testcontainers é permitido.
+- Testes automatizados são obrigatórios. Testes de integração usam Testcontainers, com o Docker em execução.
+- Código, nomes e comentários em inglês. Indentação com tab em Java. Classes de teste sem public e com o sufixo Tests.
+- Configuração em application.yml. Nenhum segredo versionado e nenhuma dependência nova no pom.xml.
+- Commits, branches e push são feitos somente pelo desenvolvedor.
+Escopo geral desta fase: ambiente local, saúde e informações, estrutura de pacotes, regras de arquitetura, CI e README. Ficam fora: endpoints e regras de negócio, produção e consumo de mensagens Kafka, bloqueio de merge na main, autenticação e autorização.
+
+CONTEXTO DESTA FUNCIONALIDADE
+O repositório está no GitHub, mas não tem workflow de build nem README. Esta história faz o GitHub executar o build completo automaticamente e dá a quem clona o repositório o necessário para rodar e testar o projeto.
+A história se divide em duas subtarefas independentes: 3.1 (workflow de build no GitHub Actions) e 3.2 (README do projeto).
+Fora do escopo da funcionalidade inteira: deploy, publicação de imagem, análise estática e bloqueio de merge.
+
+OBJETIVO
+Como desenvolvedor, quero que o GitHub execute o build a cada mudança e que o repositório explique como usar o projeto, para perceber falhas cedo e permitir que outra pessoa o rode sem ajuda.
+
+CRITÉRIOS DE ACEITE
+CA1 - Dado um push na main, quando o GitHub o recebe, então o workflow executa o build completo e mostra o resultado. (CEN-06.1)
+CA2 - Dado um pull request aberto ou atualizado, quando o GitHub o recebe, então o workflow executa o build completo e mostra o resultado no pull request. (CEN-06.2)
+CA3 - Dado um pull request cujo build falha, quando o workflow termina, então a falha aparece no pull request e o merge continua permitido. (CEN-06.3)
+CA4 - Dada uma branch sem pull request aberto, quando ela recebe um push, então o workflow não é executado. (CEN-06.4)
+CA5 - Dada uma pessoa que acabou de clonar o repositório, quando ela lê o README, então encontra o que é o projeto, os pré-requisitos, como rodar e como testar. (CEN-07.1)
+
+DEPENDÊNCIAS
+A subtarefa 3.1 não depende de nenhuma outra e pode ser a primeira do épico. A subtarefa 3.2 depende das histórias 1 (Aplicação sobe com banco e informa a sua saúde) e 2 (Build recusa violações de arquitetura).
+
+PRONTO QUANDO
+O README está na raiz, o build ./mvnw clean verify termina em BUILD SUCCESS com 0 testes falhando e o desenvolvedor confirmou no GitHub que o workflow passou na main.","7200","fundacao","deploy","doc",""
+"1005","3","Subtarefa","Workflow de build no GitHub Actions","FLUXO GERAL DO ÉPICO (contexto comum a todos os tickets do épico)
+O operacoes-energia é um serviço de integração, em projeto de estudo e portfólio, que registrará operações bilaterais de compra e venda de energia elétrica e avisará um contexto de liquidação para calcular o valor financeiro. O épico CP-27 entrega a fundação do projeto, sem funcionalidade de negócio.
+Fluxo completo: o desenvolvedor, com o Docker em execução, roda a aplicação; o Docker Compose Support inicia PostgreSQL e Kafka; o Flyway aplica a migration inicial; o Hibernate valida o esquema; a aplicação atende em http://localhost:8080 e informa saúde e versão pelo Actuator. O build verifica as regras de arquitetura e os testes de integração, e o GitHub Actions executa o mesmo build em push na main e em pull requests.
+Arquitetura e regras invioláveis do repositório:
+- Java 25, Spring Boot 4.2.1 e Maven, em um único projeto. Pacote raiz: br.com.brunolpaschoal.operacoes.
+- Dois contextos em pacotes separados: trading (registro das operações) e settlement (liquidação, que apenas consumirá eventos). Um não depende do outro.
+- Camadas: domain, application, infrastructure e api, nesta ordem. O settlement não tem api.
+- O domain usa somente o JDK e jakarta.persistence, nunca Spring.
+- Esquema de banco somente por migrations do Flyway, escritas à mão. Nunca executar ./mvnw spring-boot:run, pois isso aplica migrations no banco local; o Flyway em Testcontainers é permitido.
+- Testes automatizados são obrigatórios. Testes de integração usam Testcontainers, com o Docker em execução.
+- Código, nomes e comentários em inglês. Indentação com tab em Java. Classes de teste sem public e com o sufixo Tests.
+- Configuração em application.yml. Nenhum segredo versionado e nenhuma dependência nova no pom.xml.
+- Commits, branches e push são feitos somente pelo desenvolvedor.
+Escopo geral desta fase: ambiente local, saúde e informações, estrutura de pacotes, regras de arquitetura, CI e README. Ficam fora: endpoints e regras de negócio, produção e consumo de mensagens Kafka, bloqueio de merge na main, autenticação e autorização.
+
+CONTEXTO DESTA FUNCIONALIDADE
+O repositório está no GitHub, mas não tem workflow de build nem README. Esta história faz o GitHub executar o build completo automaticamente e dá a quem clona o repositório o necessário para rodar e testar o projeto.
+A história se divide em duas subtarefas independentes: 3.1 (workflow de build no GitHub Actions) e 3.2 (README do projeto).
+Fora do escopo da funcionalidade inteira: deploy, publicação de imagem, análise estática e bloqueio de merge.
+
+ESTA TAREFA DENTRO DA FUNCIONALIDADE
+Funcionalidade: Build automático no GitHub e guia de uso (2h no total, dividida em 2 tarefas).
+Esta tarefa é a 1 de 2: Workflow de build no GitHub Actions (1h).
+
+O QUE ENTREGAR
+Um workflow do GitHub Actions que executa o build completo em todo push na main e em todo pull request e mostra o resultado no GitHub, sem bloquear o merge.
+Pode ser a primeira tarefa do épico: o projeto atual já tem testes, e as tarefas seguintes passam a ser verificadas automaticamente.
+
+ARQUIVOS A CRIAR
+- .github/workflows/build.yml
+
+ARQUIVOS A ALTERAR
+Nenhum.
+
+PADRÕES A SEGUIR
+Não há workflow de referência no projeto. Seguir exatamente o conteúdo do contrato.
+
+CONTRATO
+Conteúdo completo de .github/workflows/build.yml:
+
+name: Build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: maven
+      - run: ./mvnw clean verify
+
+REGRAS DE NEGÓCIO
+1. O CI executa ./mvnw clean verify em todo push na main e em todo pull request. (RN-19)
+2. A falha do CI é informada no GitHub, mas não bloqueia o merge. Nenhuma proteção de branch é configurada. (RN-20)
+
+ATENÇÃO
+- O runner ubuntu-latest já tem Docker, necessário para o Testcontainers. Não declarar PostgreSQL nem Kafka como services.
+- O mvnw já está versionado como executável; não é necessário chmod.
+- O workflow não usa secrets.
+- O workflow só pode ser comprovado no GitHub, depois do push feito pelo desenvolvedor.
+
+FORA DE ESCOPO
+- Deploy, publicação de artefatos, análise estática e proteção de branch.
+- Badge do workflow no README.
+
+CRITÉRIOS DE ACEITE
+CA1 - Dado um push na main, quando o GitHub o recebe, então o workflow Build executa ./mvnw clean verify e mostra o resultado. Validação do desenvolvedor no GitHub. (CEN-06.1)
+CA2 - Dado um pull request aberto ou atualizado, quando o GitHub o recebe, então o workflow é executado e o resultado aparece no pull request. Validação do desenvolvedor no GitHub. (CEN-06.2)
+CA3 - Dado um pull request cujo build falha, quando o workflow termina, então a falha aparece e o merge continua permitido. Conferido pela ausência de proteção de branch. (CEN-06.3)
+CA4 - Dada uma branch sem pull request aberto, quando ela recebe um push, então o workflow não é executado. Conferido pelos gatilhos do arquivo. (CEN-06.4)
+
+DEPENDÊNCIAS
+Nenhuma.
+
+VALIDAÇÃO
+./mvnw clean verify com BUILD SUCCESS e 0 testes falhando, com o Docker em execução. Conferir que o arquivo é um YAML válido e igual ao contrato. Informar no relatório que CA1 e CA2 ficam para o desenvolvedor, após o push.","3600","fundacao","deploy","",""
+"1006","3","Subtarefa","README do projeto","FLUXO GERAL DO ÉPICO (contexto comum a todos os tickets do épico)
+O operacoes-energia é um serviço de integração, em projeto de estudo e portfólio, que registrará operações bilaterais de compra e venda de energia elétrica e avisará um contexto de liquidação para calcular o valor financeiro. O épico CP-27 entrega a fundação do projeto, sem funcionalidade de negócio.
+Fluxo completo: o desenvolvedor, com o Docker em execução, roda a aplicação; o Docker Compose Support inicia PostgreSQL e Kafka; o Flyway aplica a migration inicial; o Hibernate valida o esquema; a aplicação atende em http://localhost:8080 e informa saúde e versão pelo Actuator. O build verifica as regras de arquitetura e os testes de integração, e o GitHub Actions executa o mesmo build em push na main e em pull requests.
+Arquitetura e regras invioláveis do repositório:
+- Java 25, Spring Boot 4.2.1 e Maven, em um único projeto. Pacote raiz: br.com.brunolpaschoal.operacoes.
+- Dois contextos em pacotes separados: trading (registro das operações) e settlement (liquidação, que apenas consumirá eventos). Um não depende do outro.
+- Camadas: domain, application, infrastructure e api, nesta ordem. O settlement não tem api.
+- O domain usa somente o JDK e jakarta.persistence, nunca Spring.
+- Esquema de banco somente por migrations do Flyway, escritas à mão. Nunca executar ./mvnw spring-boot:run, pois isso aplica migrations no banco local; o Flyway em Testcontainers é permitido.
+- Testes automatizados são obrigatórios. Testes de integração usam Testcontainers, com o Docker em execução.
+- Código, nomes e comentários em inglês. Indentação com tab em Java. Classes de teste sem public e com o sufixo Tests.
+- Configuração em application.yml. Nenhum segredo versionado e nenhuma dependência nova no pom.xml.
+- Commits, branches e push são feitos somente pelo desenvolvedor.
+Escopo geral desta fase: ambiente local, saúde e informações, estrutura de pacotes, regras de arquitetura, CI e README. Ficam fora: endpoints e regras de negócio, produção e consumo de mensagens Kafka, bloqueio de merge na main, autenticação e autorização.
+
+CONTEXTO DESTA FUNCIONALIDADE
+O repositório está no GitHub, mas não tem workflow de build nem README. Esta história faz o GitHub executar o build completo automaticamente e dá a quem clona o repositório o necessário para rodar e testar o projeto.
+A história se divide em duas subtarefas independentes: 3.1 (workflow de build no GitHub Actions) e 3.2 (README do projeto).
+Fora do escopo da funcionalidade inteira: deploy, publicação de imagem, análise estática e bloqueio de merge.
+
+ESTA TAREFA DENTRO DA FUNCIONALIDADE
+Funcionalidade: Build automático no GitHub e guia de uso (2h no total, dividida em 2 tarefas).
+Esta tarefa é a 2 de 2: README do projeto (1h).
+
+VERIFICAR ANTES DE COMEÇAR
+- A tarefa 1.2 está implementada: application.yml expõe health e info em management.endpoints.web.exposure.include.
+- A tarefa 2.1 está implementada: os pacotes trading e settlement existem em src/main/java/br/com/brunolpaschoal/operacoes.
+
+O QUE ENTREGAR
+Um README curto, em português, para que uma pessoa que acabou de clonar o repositório entenda o projeto e consiga rodá-lo e testá-lo sem ajuda.
+
+ARQUIVOS A CRIAR
+- README.md
+
+ARQUIVOS A ALTERAR
+Nenhum.
+
+PADRÕES A SEGUIR
+Não há README de referência no projeto. Usar Markdown simples e frases curtas. O HELP.md da raiz é gerado pelo Spring Initializr, não é versionado e não serve de modelo.
+
+CONTRATO
+Seções, nesta ordem:
+1. operacoes-energia (título): serviço de integração que registra operações bilaterais de compra e venda de energia elétrica e avisa um contexto de liquidação para calcular o valor financeiro. Informar que é um projeto de estudo e que os valores de domínio são simplificados e não seguem regras oficiais da CCEE.
+2. Situação atual: somente a fundação está pronta; o registro de operações e a liquidação virão nos próximos épicos.
+3. Tecnologias: Java 25, Spring Boot 4, Maven, PostgreSQL, Flyway, Apache Kafka, Docker Compose, Testcontainers e ArchUnit. Informar que o Kafka já sobe no ambiente local, mas ainda não é usado.
+4. Pré-requisitos: Java 25 e Docker em execução. O Maven não precisa ser instalado, pois o projeto usa o wrapper. As portas 8080 e 9092 precisam estar livres.
+5. Como rodar: ./mvnw spring-boot:run inicia os contêineres, aplica as migrations e sobe a aplicação. Depois, consultar http://localhost:8080/actuator/health, que deve responder UP com o componente db em UP, e http://localhost:8080/actuator/info, que mostra nome e versão.
+6. Como testar: ./mvnw clean verify, com o Docker em execução. O build executa testes de arquitetura e de integração e roda também no GitHub Actions, em push na main e em pull requests.
+7. Estrutura: contexto trading (registro das operações), com as camadas domain, application, infrastructure e api; contexto settlement (liquidação), com domain, application e infrastructure. Regras: o domain usa somente o JDK e jakarta.persistence; a application não depende de infrastructure nem de api; a api não acessa a infrastructure diretamente; os contextos não dependem um do outro. O build falha se alguma for violada.
+
+REGRAS DE NEGÓCIO
+1. O README é escrito em português e informa o que é o projeto, os pré-requisitos, como rodar e como testar. (REQ-07)
+
+ATENÇÃO
+- Não descrever como pronto o que ainda não existe, como endpoints de operações ou publicação de eventos.
+- Não executar ./mvnw spring-boot:run para conferir as instruções; a conferência é do desenvolvedor.
+- Se a tarefa 3.1 (Workflow de build no GitHub Actions) ainda não estiver implementada, omitir a menção ao GitHub Actions e informar isso no relatório.
+
+FORA DE ESCOPO
+- Documentação de regras de negócio em docs/capabilities.
+- Badges, capturas de tela e guia de contribuição.
+
+CRITÉRIOS DE ACEITE
+CA1 - Dada uma pessoa que acabou de clonar o repositório, quando ela lê o README, então encontra o que é o projeto, os pré-requisitos, como rodar e como testar. (CEN-07.1)
+CA2 - Dados os comandos, as URLs, as portas e os pacotes citados no README, quando são comparados com o repositório, então todos correspondem ao que existe.
+
+DEPENDÊNCIAS
+1.2 - Consulta de saúde e de informações.
+2.1 - Pacotes dos contextos e regras aplicadas ao código.
+
+VALIDAÇÃO
+./mvnw clean verify com BUILD SUCCESS e 0 testes falhando, com o Docker em execução. Conferir CA2 por leitura dos arquivos do repositório.","3600","fundacao","doc","",""
