@@ -1,0 +1,1 @@
+-- Baseline: business tables are created by the following migrations.
